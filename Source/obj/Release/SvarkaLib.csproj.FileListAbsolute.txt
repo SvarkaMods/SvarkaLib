@@ -1,0 +1,7 @@
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.csproj.AssemblyReference.cache
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.AssemblyInfoInputs.cache
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.AssemblyInfo.cs
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.csproj.CoreCompileInputs.cache
+C:\Users\Zver\Desktop\SvarkaLib\1.7\Assemblies\SvarkaLib.dll
+C:\Users\Zver\Desktop\SvarkaLib\Source\obj\Release\SvarkaLib.dll

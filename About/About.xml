@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>SvarkaLib (Core Framework)</name>
+  <author>SvarkaMods</author>
+  <packageId>SvarkaMods.SvarkaLib</packageId>
+  <modVersion>3.0.0</modVersion>
+  <supportedVersions>
+    <li>1.7</li>
+  </supportedVersions>
+  <loadAfter>
+    <li>brrainz.harmony</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Ludeon.RimWorld.Royalty</li>
+    <li>Ludeon.RimWorld.Ideology</li>
+    <li>Ludeon.RimWorld.Biotech</li>
+    <li>Ludeon.RimWorld.Anomaly</li>
+  </loadAfter>
+  <description>&lt;size=18&gt;&lt;color=#F97316&gt;&lt;b&gt;SVARKALIB v2.0 — CORE FRAMEWORK &amp;amp; PERFORMANCE ENGINE&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+&lt;color=#9CA3AF&gt;&lt;i&gt;Высокопроизводительное ядро, оптимизатор и набор инструментов для создания модов RimWorld 1.7 (Waylith Engine / .NET 10)&lt;/i&gt;&lt;/color&gt;
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+&lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;⚡ ЧТО ЭТО ТАКОЕ И ЗАЧЕМ НУЖНО ИГРОКАМ?&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+&lt;b&gt;SvarkaLib&lt;/b&gt; — это современная фундаментальная библиотека-фреймворк, разработанная с нуля специально под архитектуру &lt;b&gt;RimWorld 1.7 (Waylith Engine и .NET 10)&lt;/b&gt; без устаревших прослоек и лишних зависимостей.
+
+• &lt;color=#FBBF24&gt;&lt;b&gt;Защита FPS и Zero-Allocation:&lt;/b&gt;&lt;/color&gt; Кэширует сложные вызовы в памяти и равномерно распределяет нагрузку модов между кадрами, спасая процессор от фризов в поздней игре.
+• &lt;color=#FBBF24&gt;&lt;b&gt;Бронебойная стабильность:&lt;/b&gt;&lt;/color&gt; Изолирует сбои отдельных модов — если у вас не установлен опциональный мод или произошла ошибка в одном из модулей, игра не вылетит и не заспамит консоль красными строками.
+• &lt;color=#FBBF24&gt;&lt;b&gt;100% совместимость с Harmony:&lt;/b&gt;&lt;/color&gt; Не конфликтует со сторонними библиотеками, может работать как самостоятельно, так и в связке с Harmony в крупных сборках.
+• &lt;color=#FBBF24&gt;&lt;b&gt;Гибкая настройка:&lt;/b&gt;&lt;/color&gt; В меню &lt;i&gt;Настройки → Настройки модов → SvarkaLib&lt;/i&gt; можно управлять боевыми механиками, авто-инъекцией предметов и режимом отладки.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+&lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;🛠️ АРХИТЕКТУРА И МОДУЛИ ДЛЯ МОДОДЕЛОВ&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+
+&lt;color=#38BDF8&gt;&lt;b&gt;1. Ядро производительности (FastCache &amp;amp; SmartPatcher)&lt;/b&gt;&lt;/color&gt;
+• &lt;b&gt;FastCache:&lt;/b&gt; Потокобезопасный кэш типов, методов и полей с компиляцией Expression-делегатов для мгновенного доступа к приватным полям игры без тормозов стандартной рефлексии.
+• &lt;b&gt;SmartPatcher:&lt;/b&gt; Автономный безопасный перехватчик и вызыватель методов с автоматической подготовкой JIT-компиляции.
+
+&lt;color=#38BDF8&gt;&lt;b&gt;2. Умный планировщик (TickScheduler &amp;amp; SvarkaGameComponent)&lt;/b&gt;&lt;/color&gt;
+• Позволяет регистрировать периодические проверки одной строкой (&lt;i&gt;TickScheduler.RegisterEveryNTicks&lt;/i&gt;).
+• Использует детерминированный хэш FNV-1a для смещения фаз: задачи разных модов никогда не срабатывают одновременно в один кадр, а сам цикл планировщика выделяет &lt;b&gt;0 байт мусора&lt;/b&gt; в ОЗУ.
+
+&lt;color=#38BDF8&gt;&lt;b&gt;3. Защищённый логгер (SafeLogger)&lt;/b&gt;&lt;/color&gt;
+• Подавляет дубликаты предупреждений и ошибок (методы &lt;i&gt;WarnOnce / ErrorOnce&lt;/i&gt;) и оборачивает опасные участки кода в &lt;i&gt;SafeLogger.RunSafe&lt;/i&gt;.
+
+&lt;color=#38BDF8&gt;&lt;b&gt;4. Боевые расширения без C# (Combat &amp;amp; Armor Extensions)&lt;/b&gt;&lt;/color&gt;
+• &lt;b&gt;SvarkaBullet + SvarkaBulletExtension:&lt;/b&gt; Добавляет любому снаряду шанс поджечь цель (&lt;i&gt;igniteChance&lt;/i&gt;), дополнительный ЭМИ-урон (&lt;i&gt;empBonusDamage&lt;/i&gt;) и лечение мелких ран стрелка при попадании (&lt;i&gt;healShooterAmount&lt;/i&gt;).
+• &lt;b&gt;SmartArmorExtension:&lt;/b&gt; Наделяет любую броню пассивной регенерацией прочности (&lt;i&gt;regenPerInterval&lt;/i&gt;) с настраиваемым интервалом.
+
+&lt;color=#38BDF8&gt;&lt;b&gt;5. Экономика, фракции и мягкий XML (FactionInjector &amp;amp; SvarkaPatchSet)&lt;/b&gt;&lt;/color&gt;
+• &lt;b&gt;FactionInjectExtension:&lt;/b&gt; Автоматически интегрирует новое оружие, броню и товары в списки снаряжения фракций и торговых караванов без перезаписи ванильных Def-файлов.
+• &lt;b&gt;SvarkaPatchSet:&lt;/b&gt; Безопасная XML-операция для папки &lt;i&gt;Patches/&lt;/i&gt; — меняет или создаёт теги без красных ошибок, если целевой мод не установлен у игрока.
+• &lt;b&gt;AutoSettings:&lt;/b&gt; Автоматическая отрисовка галочек и ползунков в настройках мода по атрибуту &lt;i&gt;[SvarkaSetting]&lt;/i&gt;.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+&lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;📖 ПРИМЕРЫ БЫСТРОГО XML-ПОДКЛЮЧЕНИЯ&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+
+&lt;color=#A7F3D0&gt;&lt;b&gt;► Мягкий патч без крашей (Patches/*.xml):&lt;/b&gt;&lt;/color&gt;
+&amp;lt;Operation Class="SvarkaLib.XmlExtensions.SvarkaPatchSet"&amp;gt;
+  &amp;lt;xpath&amp;gt;Defs/ThingDef[defName="Gun_Autopistol"]/statBases&amp;lt;/xpath&amp;gt;
+  &amp;lt;tag&amp;gt;MarketValue&amp;lt;/tag&amp;gt;
+  &amp;lt;value&amp;gt;350&amp;lt;/value&amp;gt;
+&amp;lt;/Operation&amp;gt;
+
+&lt;color=#A7F3D0&gt;&lt;b&gt;► Спецэффекты пули (поджог + ЭМИ + вампиризм):&lt;/b&gt;&lt;/color&gt;
+&amp;lt;thingClass&amp;gt;SvarkaLib.Content.SvarkaBullet&amp;lt;/thingClass&amp;gt;
+&amp;lt;modExtensions&amp;gt;
+  &amp;lt;li Class="SvarkaLib.Content.SvarkaBulletExtension"&amp;gt;
+    &amp;lt;igniteChance&amp;gt;0.25&amp;lt;/igniteChance&amp;gt;
+    &amp;lt;empBonusDamage&amp;gt;15&amp;lt;/empBonusDamage&amp;gt;
+    &amp;lt;healShooterAmount&amp;gt;3&amp;lt;/healShooterAmount&amp;gt;
+  &amp;lt;/li&amp;gt;
+&amp;lt;/modExtensions&amp;gt;
+
+&lt;color=#A7F3D0&gt;&lt;b&gt;► Регенерация брони + добавление в торговлю и фракции:&lt;/b&gt;&lt;/color&gt;
+&amp;lt;modExtensions&amp;gt;
+  &amp;lt;li Class="SvarkaLib.Content.SmartArmorExtension"&amp;gt;
+    &amp;lt;regenPerInterval&amp;gt;2&amp;lt;/regenPerInterval&amp;gt;
+  &amp;lt;/li&amp;gt;
+  &amp;lt;li Class="SvarkaLib.Content.FactionInjectExtension"&amp;gt;
+    &amp;lt;apparelTags&amp;gt;&amp;lt;li&amp;gt;IndustrialMilitaryAdvanced&amp;lt;/li&amp;gt;&amp;lt;/apparelTags&amp;gt;
+    &amp;lt;tradeTags&amp;gt;&amp;lt;li&amp;gt;Armor&amp;lt;/li&amp;gt;&amp;lt;/tradeTags&amp;gt;
+  &amp;lt;/li&amp;gt;
+&amp;lt;/modExtensions&amp;gt;
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+&lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;📋 ПОРЯДОК ЗАГРУЗКИ (LOAD ORDER)&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+1. Harmony &lt;color=#9CA3AF&gt;(если используется в вашей сборке)&lt;/color&gt;
+2. Core и официальные DLC
+3. &lt;color=#F97316&gt;&lt;b&gt;SvarkaLib (Core Framework)&lt;/b&gt;&lt;/color&gt;
+4. Моды от &lt;b&gt;SvarkaMods&lt;/b&gt; и сторонние моды, требующие SvarkaLib
+
+&lt;color=#9CA3AF&gt;Разработано командой SvarkaMods для RimWorld 1.7.&lt;/color&gt;</description>
+</ModMetaData>
