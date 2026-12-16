@@ -17,15 +17,12 @@ namespace SvarkaLib.UI
         {
             Label = label;
             Min = min;
-            Max = max;
+            Max = max > min ? max : min + 1f;
         }
     }
 
     public static class AutoSettings
     {
-        /// <summary>
-        /// Автоматически рисует все поля класса настроек, помеченные [SvarkaSetting].
-        /// </summary>
         public static void DrawSettingsAuto(ModSettings settings, Rect inRect)
         {
             if (settings == null) return;
@@ -51,15 +48,19 @@ namespace SvarkaLib.UI
                     else if (f.FieldType == typeof(int))
                     {
                         int val = (int)f.GetValue(settings);
-                        listing.Label($"{attr.Label}: {val}");
-                        val = (int)listing.Slider(val, attr.Min, attr.Max);
+                        val = (int)Math.Round(listing.SliderLabeled($"{attr.Label}: {val}", val, attr.Min, attr.Max));
                         f.SetValue(settings, val);
                     }
                     else if (f.FieldType == typeof(float))
                     {
                         float val = (float)f.GetValue(settings);
-                        listing.Label($"{attr.Label}: {val:F2}");
-                        val = listing.Slider(val, attr.Min, attr.Max);
+                        val = listing.SliderLabeled($"{attr.Label}: {val:F2}", val, attr.Min, attr.Max);
+                        f.SetValue(settings, val);
+                    }
+                    else if (f.FieldType == typeof(string))
+                    {
+                        string val = (string)f.GetValue(settings) ?? string.Empty;
+                        val = listing.TextEntryLabeled(attr.Label + ": ", val);
                         f.SetValue(settings, val);
                     }
                 }

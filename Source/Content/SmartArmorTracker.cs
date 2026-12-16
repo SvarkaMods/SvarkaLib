@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using RimWorld;
 using Verse;
 using SvarkaLib.Scheduling;
+using SvarkaLib.Settings;
 
 namespace SvarkaLib.Content;
 
@@ -20,12 +21,8 @@ public static class SmartArmorTracker
 
     public static void Init()
     {
-        int interval = SvarkaLib.Settings.SvarkaLibMod.Settings?.armorRegenIntervalTicks
-                       ?? DefaultIntervalTicks;
-
-        if (interval <= 0)
-            interval = DefaultIntervalTicks;
-
+        int interval = SvarkaLibMod.Settings?.armorRegenIntervalTicks ?? DefaultIntervalTicks;
+        if (interval <= 0) interval = DefaultIntervalTicks;
         TickScheduler.RegisterEveryNTicks(TaskId, interval, OnArmorRegenTick);
     }
 
@@ -36,15 +33,18 @@ public static class SmartArmorTracker
 
     private static void OnArmorRegenTick()
     {
+        if (SvarkaLibMod.Settings != null && !SvarkaLibMod.Settings.enableCombatExtensions)
+            return;
+
         IReadOnlyList<Pawn> pawns = PawnsFinder.AllMaps_Spawned;
         for (int i = 0; i < pawns.Count; i++)
         {
             Pawn pawn = pawns[i];
-            if (pawn == null || pawn.Dead || pawn.Destroyed)
+            if (pawn == null || pawn.Dead || pawn.Destroyed || pawn.Map == null)
                 continue;
 
             List<Apparel>? worn = pawn.apparel?.WornApparel;
-            if (worn == null)
+            if (worn == null || worn.Count == 0)
                 continue;
 
             for (int j = 0; j < worn.Count; j++)
@@ -54,7 +54,7 @@ public static class SmartArmorTracker
                     continue;
 
                 SmartArmorExtension? ext = item.def.GetModExtension<SmartArmorExtension>();
-                if (ext == null)
+                if (ext == null || ext.regenPerInterval <= 0)
                     continue;
 
                 int max = item.MaxHitPoints;
@@ -63,10 +63,7 @@ public static class SmartArmorTracker
                     continue;
 
                 int newHp = current + ext.regenPerInterval;
-                if (newHp > max)
-                    newHp = max;
-
-                item.HitPoints = newHp;
+                item.HitPoints = newHp > max ? max : newHp;
             }
         }
     }

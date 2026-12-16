@@ -1,5 +1,6 @@
 ﻿using SvarkaLib.Content;
 using SvarkaLib.Core;
+using SvarkaLib.DevStudio;
 using SvarkaLib.UI;
 using UnityEngine;
 using Verse;
@@ -8,24 +9,42 @@ namespace SvarkaLib.Settings
 {
     public class SvarkaLibSettings : ModSettings
     {
-        [SvarkaSetting("Режим разработчика (подробные логи для мододелов)")]
+        [SvarkaSetting("Dev Debug Mode")]
         public bool devDebugMode = false;
 
-        [SvarkaSetting("Авто-инъекция оружия и брони во фракции и караваны")]
+        [SvarkaSetting("Mod Creator Mode (Show Terminal Button)")]
+        public bool enableModCreatorMode = false;
+
+        [SvarkaSetting("Auto-Inject Weapons and Armor to Factions")]
         public bool enableFactionInjector = true;
 
-        [SvarkaSetting("Включить боевые спецэффекты SvarkaLib (поджог, ЭМИ, реген брони)")]
+        [SvarkaSetting("Enable Combat Extensions (Ignite, EMP, Armor Regen)")]
         public bool enableCombatExtensions = true;
 
-        [SvarkaSetting("Интервал регенерации умной брони (в тиках)", 60f, 1200f)]
+        [SvarkaSetting("Enable Smart Buildings (Regen and Fire Extinguish)")]
+        public bool enableSmartBuildings = true;
+
+        [SvarkaSetting("Smart Armor Regen Interval (Ticks)", 60f, 1200f)]
         public int armorRegenIntervalTicks = 250;
+
+        public void ResetToDefaults()
+        {
+            devDebugMode = false;
+            enableModCreatorMode = false;
+            enableFactionInjector = true;
+            enableCombatExtensions = true;
+            enableSmartBuildings = true;
+            armorRegenIntervalTicks = 250;
+        }
 
         public override void ExposeData()
         {
             base.ExposeData();
             Scribe_Values.Look(ref devDebugMode, "devDebugMode", false);
+            Scribe_Values.Look(ref enableModCreatorMode, "enableModCreatorMode", false);
             Scribe_Values.Look(ref enableFactionInjector, "enableFactionInjector", true);
             Scribe_Values.Look(ref enableCombatExtensions, "enableCombatExtensions", true);
+            Scribe_Values.Look(ref enableSmartBuildings, "enableSmartBuildings", true);
             Scribe_Values.Look(ref armorRegenIntervalTicks, "armorRegenIntervalTicks", 250);
         }
     }
@@ -41,31 +60,52 @@ namespace SvarkaLib.Settings
 
         public override string SettingsCategory() => "SvarkaLib (Core Framework)";
 
+        public override void WriteSettings()
+        {
+            base.WriteSettings();
+            SmartArmorTracker.Init();
+        }
+
         public override void DoSettingsWindowContents(Rect inRect)
         {
             int oldInterval = Settings.armorRegenIntervalTicks;
 
-            // Верхняя часть — авто-генератор галочек и ползунков
-            Rect topRect = new Rect(inRect.x, inRect.y, inRect.width, inRect.height - 90f);
+            Rect topRect = new Rect(inRect.x, inRect.y, inRect.width, inRect.height - 95f);
             AutoSettings.DrawSettingsAuto(Settings, topRect);
+
+            if (Settings.enableModCreatorMode)
+            {
+                TerminalOverlayPatch.EnsureOverlayOpen();
+            }
 
             if (Settings.armorRegenIntervalTicks != oldInterval)
             {
                 SmartArmorTracker.Init();
             }
 
-            // Нижняя панель инструментов разработчика и оптимизации
-            float btnY = inRect.yMax - 75f;
-            float halfW = (inRect.width - 12f) / 2f;
+            float btnY = inRect.yMax - 80f;
+            float quarterW = (inRect.width - 36f) / 4f;
 
-            if (Widgets.ButtonText(new Rect(inRect.x, btnY, halfW, 32f), "Очистить память (Trim RAM)"))
+            if (Widgets.ButtonText(new Rect(inRect.x, btnY, quarterW, 32f), "Trim RAM"))
             {
                 CoreOptimizer.TrimMemorySafe("ManualButton", compactLoh: true);
             }
 
-            if (Widgets.ButtonText(new Rect(inRect.x + halfW + 12f, btnY, halfW, 32f), "Отчёт производительности в лог"))
+            if (Widgets.ButtonText(new Rect(inRect.x + quarterW + 12f, btnY, quarterW, 32f), "Profiler Log"))
             {
                 SvarkaProfiler.DumpReportToLog();
+            }
+
+            if (Widgets.ButtonText(new Rect(inRect.x + (quarterW + 12f) * 2f, btnY, quarterW, 32f), "Reset"))
+            {
+                Settings.ResetToDefaults();
+                SmartArmorTracker.Init();
+                SafeLogger.Info("SvarkaLib settings reset to defaults.");
+            }
+
+            if (Widgets.ButtonText(new Rect(inRect.x + (quarterW + 12f) * 3f, btnY, quarterW, 32f), "Open Terminal"))
+            {
+                Find.WindowStack.Add(new SvarkaTerminalWindow());
             }
         }
     }

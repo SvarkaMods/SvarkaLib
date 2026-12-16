@@ -1,15 +1,35 @@
-﻿using Verse;
+﻿using SvarkaLib.Content;
+using SvarkaLib.Core;
+using Verse;
 
 namespace SvarkaLib.Scheduling
 {
-    /// <summary>
-    /// Автоматически подключается игрой при старте или загрузке карты
-    /// и передаёт каждый игровой тик в TickScheduler.
-    /// </summary>
     public class SvarkaGameComponent : GameComponent
     {
         public SvarkaGameComponent(Game game) : base()
         {
+        }
+
+        public override void StartedNewGame()
+        {
+            base.StartedNewGame();
+            ReinitCoreSchedulers("StartedNewGame");
+        }
+
+        public override void LoadedGame()
+        {
+            base.LoadedGame();
+            ReinitCoreSchedulers("LoadedGame");
+        }
+
+        private static void ReinitCoreSchedulers(string reason)
+        {
+            SafeLogger.RunSafe($"GameComponent.{reason}", () =>
+            {
+                SmartArmorTracker.Init();
+                SmartBuildingTracker.Init();
+                CoreOptimizer.TrimMemorySafe(reason, compactLoh: false);
+            });
         }
 
         public override void GameComponentTick()

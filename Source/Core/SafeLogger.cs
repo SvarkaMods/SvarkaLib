@@ -6,6 +6,7 @@ namespace SvarkaLib.Core
 {
     public static class SafeLogger
     {
+        private const int MaxCachedHashes = 4096;
         private static readonly HashSet<int> LoggedHashes = new HashSet<int>();
         private static readonly object SyncLock = new object();
 
@@ -16,9 +17,11 @@ namespace SvarkaLib.Core
 
         public static void WarnOnce(string message)
         {
+            if (string.IsNullOrEmpty(message)) return;
             int hash = message.GetHashCode();
             lock (SyncLock)
             {
+                if (LoggedHashes.Count >= MaxCachedHashes) LoggedHashes.Clear();
                 if (!LoggedHashes.Add(hash)) return;
             }
             Log.Warning($"<color=#F97316>[SvarkaLib]</color> {message}");
@@ -30,6 +33,7 @@ namespace SvarkaLib.Core
             int hash = full.GetHashCode();
             lock (SyncLock)
             {
+                if (LoggedHashes.Count >= MaxCachedHashes) LoggedHashes.Clear();
                 if (!LoggedHashes.Add(hash)) return;
             }
             Log.Error($"<color=#F97316>[SvarkaLib]</color> {full}");

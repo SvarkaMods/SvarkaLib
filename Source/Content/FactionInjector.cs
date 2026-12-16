@@ -6,16 +6,6 @@ using Verse;
 
 namespace SvarkaLib.Content
 {
-    /// <summary>
-    /// XML-расширение для автоматической раздачи оружия/брони фракциям и торговцам.
-    /// Пример в ThingDef:
-    /// <modExtensions>
-    ///   <li Class="SvarkaLib.Content.FactionInjectExtension">
-    ///     <weaponTags><li>IndustrialGunAdvanced</li></weaponTags>
-    ///     <tradeTags><li>WeaponRanged</li></tradeTags>
-    ///   </li>
-    /// </modExtensions>
-    /// </summary>
     public class FactionInjectExtension : DefModExtension
     {
         public List<string> weaponTags;
@@ -38,42 +28,54 @@ namespace SvarkaLib.Content
                 for (int i = 0; i < allThings.Count; i++)
                 {
                     ThingDef def = allThings[i];
+                    if (def == null) continue;
+
                     var ext = def.GetModExtension<FactionInjectExtension>();
                     if (ext == null) continue;
+
+                    bool modified = false;
 
                     if (ext.weaponTags != null)
                     {
                         def.weaponTags ??= new List<string>();
-                        foreach (string tag in ext.weaponTags)
-                        {
-                            if (!def.weaponTags.Contains(tag)) def.weaponTags.Add(tag);
-                        }
+                        modified |= AddUniqueTags(def.weaponTags, ext.weaponTags);
                     }
 
                     if (ext.tradeTags != null)
                     {
                         def.tradeTags ??= new List<string>();
-                        foreach (string tag in ext.tradeTags)
-                        {
-                            if (!def.tradeTags.Contains(tag)) def.tradeTags.Add(tag);
-                        }
+                        modified |= AddUniqueTags(def.tradeTags, ext.tradeTags);
                     }
 
                     if (ext.apparelTags != null && def.apparel != null)
                     {
                         def.apparel.tags ??= new List<string>();
-                        foreach (string tag in ext.apparelTags)
-                        {
-                            if (!def.apparel.tags.Contains(tag)) def.apparel.tags.Add(tag);
-                        }
+                        modified |= AddUniqueTags(def.apparel.tags, ext.apparelTags);
                     }
 
-                    injectedCount++;
+                    if (modified) injectedCount++;
                 }
 
-                if (injectedCount > 0)
-                    SafeLogger.Info($"FactionInjector: успешно интегрировано предметов в экономику и фракции: {injectedCount}.");
+                if (injectedCount > 0 && (SvarkaLibMod.Settings?.devDebugMode ?? false))
+                    SafeLogger.Info($"FactionInjector: integrated {injectedCount} item(s).");
             });
+        }
+
+        private static bool AddUniqueTags(List<string> target, List<string> source)
+        {
+            bool added = false;
+            for (int i = 0; i < source.Count; i++)
+            {
+                string raw = source[i];
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                string tag = raw.Trim();
+                if (!target.Contains(tag))
+                {
+                    target.Add(tag);
+                    added = true;
+                }
+            }
+            return added;
         }
     }
 }
