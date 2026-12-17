@@ -1,72 +1,137 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Reflection;
-using SvarkaLib.Core;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace SvarkaLib.UI
+namespace SvarkaLib.Settings
 {
-    [AttributeUsage(AttributeTargets.Field)]
+    public enum SvarkaSettingMode
+    {
+        Default,
+        Percentage,
+        TimeTicks
+    }
+
+    [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = true)]
     public sealed class SvarkaSettingAttribute : Attribute
     {
         public string Label { get; }
         public float Min { get; }
         public float Max { get; }
+        public string Tooltip { get; set; }
+        public SvarkaSettingMode Mode { get; set; } = SvarkaSettingMode.Default;
 
         public SvarkaSettingAttribute(string label, float min = 0f, float max = 100f)
         {
-            Label = label;
+            Label = label ?? string.Empty;
             Min = min;
-            Max = max > min ? max : min + 1f;
+            Max = max;
         }
     }
 
     public static class AutoSettings
     {
-        public static void DrawSettingsAuto(ModSettings settings, Rect inRect)
+        private readonly struct CachedSetting
         {
-            if (settings == null) return;
+            public readonly FieldInfo Field;
+            public readonly SvarkaSettingAttribute Attr;
 
-            SafeLogger.RunSafe("AutoSettings.Draw", () =>
+            public CachedSetting(FieldInfo field, SvarkaSettingAttribute attr)
             {
-                Listing_Standard listing = new Listing_Standard();
-                listing.Begin(inRect);
+                Field = field;
+                Attr = attr;
+            }
+        }
 
-                FieldInfo[] fields = settings.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
-                for (int i = 0; i < fields.Length; i++)
+        private static readonly Dictionary<Type, List<CachedSetting>> Cache = new Dictionary<Type, List<CachedSetting>>();
+        private static readonly Dictionary<Type, Vector2> ScrollPositions = new Dictionary<Type, Vector2>();
+        private static readonly Dictionary<Type, float> ContentHeights = new Dictionary<Type, float>();
+
+        public static void DrawSettingsAuto(object target, Rect rect)
+        {
+            if (target == null) return;
+
+            Type type = target.GetType();
+            List<CachedSetting> entries = GetCachedFields(type);
+            if (entries.Count == 0) return;
+
+            ScrollPositions.TryGetValue(type, out Vector2 scrollPos);
+            float viewHeight = ContentHeights.TryGetValue(type, out float h) ? h : rect.height;
+
+            Rect viewRect = new Rect(0f, 0f, rect.width - 20f, Mathf.Max(rect.height, viewHeight));
+            Widgets.BeginScrollView(rect, ref scrollPos, viewRect);
+
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(viewRect);
+
+            for (int i = 0; i < entries.Count; i++)
+            {
+                FieldInfo field = entries[i].Field;
+                SvarkaSettingAttribute attr = entries[i].Attr;
+                Type ft = field.FieldType;
+                TipSignal? tip = string.IsNullOrEmpty(attr.Tooltip) ? null : new TipSignal(attr.Tooltip);
+
+                if (ft == typeof(bool))
                 {
-                    FieldInfo f = fields[i];
-                    var attr = f.GetCustomAttribute<SvarkaSettingAttribute>();
-                    if (attr == null) continue;
-
-                    if (f.FieldType == typeof(bool))
-                    {
-                        bool val = (bool)f.GetValue(settings);
-                        listing.CheckboxLabeled(attr.Label, ref val);
-                        f.SetValue(settings, val);
-                    }
-                    else if (f.FieldType == typeof(int))
-                    {
-                        int val = (int)f.GetValue(settings);
-                        val = (int)Math.Round(listing.SliderLabeled($"{attr.Label}: {val}", val, attr.Min, attr.Max));
-                        f.SetValue(settings, val);
-                    }
-                    else if (f.FieldType == typeof(float))
-                    {
-                        float val = (float)f.GetValue(settings);
-                        val = listing.SliderLabeled($"{attr.Label}: {val:F2}", val, attr.Min, attr.Max);
-                        f.SetValue(settings, val);
-                    }
-                    else if (f.FieldType == typeof(string))
-                    {
-                        string val = (string)f.GetValue(settings) ?? string.Empty;
-                        val = listing.TextEntryLabeled(attr.Label + ": ", val);
-                        f.SetValue(settings, val);
-                    }
+                    bool val = (bool)field.GetValue(target);
+                    listing.CheckboxLabeled(attr.Label, ref val, attr.Tooltip);
+                    field.SetValue(target, val);
                 }
+                else if (ft == typeof(int))
+                {
+                    int val = (int)field.GetValue(target);
+                    string text = attr.Mode == SvarkaSettingMode.TimeTicks
+                        ? $"{attr.Label}: {val.ToStringTicksToPeriodVerbose()}"
+                        : $"{attr.Label}: {val}";
 
-                listing.End();
-            });
+                    listing.Label(text, -1f, tip);
+                    int next = Mathf.RoundToInt(listing.Slider(val, attr.Min, attr.Max));
+                    if (next != val) field.SetValue(target, next);
+                }
+                else if (ft == typeof(float))
+                {
+                    float val = (float)field.GetValue(target);
+                    string text = attr.Mode == SvarkaSettingMode.Percentage
+                        ? $"{attr.Label}: {val.ToStringPercent()}"
+                        : $"{attr.Label}: {val:F2}";
+
+                    listing.Label(text, -1f, tip);
+                    float next = listing.Slider(val, attr.Min, attr.Max);
+                    if (Math.Abs(next - val) > 0.0001f) field.SetValue(target, next);
+                }
+                else if (ft == typeof(string))
+                {
+                    string val = (string)field.GetValue(target) ?? string.Empty;
+                    listing.Label(attr.Label, -1f, tip);
+                    string next = listing.TextEntry(val);
+                    if (next != val) field.SetValue(target, next);
+                }
+            }
+
+            ContentHeights[type] = listing.CurHeight + 20f;
+            listing.End();
+            Widgets.EndScrollView();
+            ScrollPositions[type] = scrollPos;
+        }
+
+        private static List<CachedSetting> GetCachedFields(Type type)
+        {
+            if (Cache.TryGetValue(type, out List<CachedSetting> list))
+                return list;
+
+            list = new List<CachedSetting>();
+            FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            for (int i = 0; i < fields.Length; i++)
+            {
+                var attr = fields[i].GetCustomAttribute<SvarkaSettingAttribute>();
+                if (attr != null)
+                    list.Add(new CachedSetting(fields[i], attr));
+            }
+
+            Cache[type] = list;
+            return list;
         }
     }
 }

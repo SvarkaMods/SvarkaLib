@@ -23,6 +23,9 @@ namespace SvarkaLib.Content
             SafeLogger.RunSafe("FactionInjector", () =>
             {
                 int injectedCount = 0;
+                bool weaponsUpdated = false;
+                bool apparelUpdated = false;
+
                 var allThings = DefDatabase<ThingDef>.AllDefsListForReading;
 
                 for (int i = 0; i < allThings.Count; i++)
@@ -38,7 +41,11 @@ namespace SvarkaLib.Content
                     if (ext.weaponTags != null)
                     {
                         def.weaponTags ??= new List<string>();
-                        modified |= AddUniqueTags(def.weaponTags, ext.weaponTags);
+                        if (AddUniqueTags(def.weaponTags, ext.weaponTags))
+                        {
+                            modified = true;
+                            weaponsUpdated = true;
+                        }
                     }
 
                     if (ext.tradeTags != null)
@@ -50,11 +57,21 @@ namespace SvarkaLib.Content
                     if (ext.apparelTags != null && def.apparel != null)
                     {
                         def.apparel.tags ??= new List<string>();
-                        modified |= AddUniqueTags(def.apparel.tags, ext.apparelTags);
+                        if (AddUniqueTags(def.apparel.tags, ext.apparelTags))
+                        {
+                            modified = true;
+                            apparelUpdated = true;
+                        }
                     }
 
                     if (modified) injectedCount++;
                 }
+
+                if (weaponsUpdated)
+                    PawnWeaponGenerator.Reset();
+
+                if (apparelUpdated)
+                    PawnApparelGenerator.Reset();
 
                 if (injectedCount > 0 && (SvarkaLibMod.Settings?.devDebugMode ?? false))
                     SafeLogger.Info($"FactionInjector: integrated {injectedCount} item(s).");

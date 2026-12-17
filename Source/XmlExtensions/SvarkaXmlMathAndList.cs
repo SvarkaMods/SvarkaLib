@@ -136,10 +136,10 @@ namespace SvarkaLib.XmlExtensions
                 return true;
             }
 
-            XmlNode parent;
+            XmlNodeList nodes;
             try
             {
-                parent = xml.SelectSingleNode(xpath);
+                nodes = xml.SelectNodes(xpath);
             }
             catch (Exception ex)
             {
@@ -149,7 +149,7 @@ namespace SvarkaLib.XmlExtensions
                 return true;
             }
 
-            if (parent == null)
+            if (nodes == null || nodes.Count == 0)
             {
                 SafeLogger.WarnOnce(
                     $"[SvarkaPatchAddList] no parent node found " +
@@ -157,36 +157,33 @@ namespace SvarkaLib.XmlExtensions
                 return true;
             }
 
-            if (parent is not XmlElement)
-            {
-                SafeLogger.WarnOnce(
-                    $"[SvarkaPatchAddList] xpath '{xpath}' does not " +
-                    $"point to an XML element.");
-                return true;
-            }
-
             string value = itemValue.Trim();
 
-            foreach (XmlNode child in parent.ChildNodes)
+            foreach (XmlNode parent in nodes)
             {
-                if (child is XmlElement element &&
-                    string.Equals(element.Name, "li", StringComparison.Ordinal))
+                if (parent is not XmlElement)
+                    continue;
+
+                bool exists = false;
+                foreach (XmlNode child in parent.ChildNodes)
                 {
-                    string existing = element.InnerText;
-                    if (string.Equals(
-                            existing.Trim(),
-                            value,
-                            StringComparison.Ordinal))
+                    if (child is XmlElement element &&
+                        string.Equals(element.Name, "li", StringComparison.Ordinal) &&
+                        string.Equals(element.InnerText.Trim(), value, StringComparison.Ordinal))
                     {
-                        return true;
+                        exists = true;
+                        break;
                     }
                 }
-            }
 
-            XmlDocument owner = parent.OwnerDocument ?? xml;
-            XmlElement newLi = owner.CreateElement("li");
-            newLi.InnerText = value;
-            parent.AppendChild(newLi);
+                if (exists)
+                    continue;
+
+                XmlDocument owner = parent.OwnerDocument ?? xml;
+                XmlElement newLi = owner.CreateElement("li");
+                newLi.InnerText = value;
+                parent.AppendChild(newLi);
+            }
 
             return true;
         }

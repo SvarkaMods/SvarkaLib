@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using RimWorld;
+using System.Text;
 using SvarkaLib.DevStudio;
 using UnityEngine;
 using Verse;
@@ -14,6 +14,8 @@ namespace SvarkaLib.UI
         public override Vector2 InitialSize => new Vector2(900f, 620f);
         int tab;
         readonly List<string> logs = new List<string>(), files = new List<string>();
+        List<string> logSnap = new List<string>();
+        bool logDirty;
         string cmd = "", curFile = "", editBuf = "";
         Vector2 logScr, fileScr, editScr, guideScr;
         bool autoScr, focus = true;
@@ -21,7 +23,12 @@ namespace SvarkaLib.UI
 
         public SvarkaTerminalWindow()
         {
-            doCloseX = true; draggable = true; resizeable = true; closeOnAccept = false;
+            doCloseX = true;
+            draggable = true;
+            resizeable = true;
+            closeOnAccept = false;
+            preventCameraMotion = true;
+            absorbInputAroundWindow = true;
             LogLine("[SvarkaLib] Terminal ready. Type 'help'.");
         }
 
@@ -55,15 +62,42 @@ namespace SvarkaLib.UI
             Rect bar = new Rect(r.x, inp.yMax + 4f, r.width, 30f);
 
             Widgets.DrawBoxSolid(box, new Color(0.06f, 0.07f, 0.09f));
-            List<string> snap; lock (logs) snap = new List<string>(logs);
-            float lh = Text.LineHeight + 2f;
-            Rect view = new Rect(0, 0, box.width - 20f, Mathf.Max(box.height, snap.Count * lh + 10f));
+            bool needScroll = false;
+            lock (logs)
+            {
+                if (logDirty)
+                {
+                    logSnap = new List<string>(logs);
+                    logDirty = false;
+                }
+                if (autoScr)
+                {
+                    needScroll = true;
+                    autoScr = false;
+                }
+            }
+
+            float viewW = box.width - 20f;
+            float totalH = 10f;
+            for (int i = 0; i < logSnap.Count; i++)
+                totalH += Text.CalcHeight(logSnap[i], viewW) + 2f;
+
+            Rect view = new Rect(0, 0, viewW, Mathf.Max(box.height, totalH));
             Widgets.BeginScrollView(box.ContractedBy(4f), ref logScr, view);
             GUI.color = new Color(0.75f, 1f, 0.75f);
-            for (int i = 0; i < snap.Count; i++) Widgets.Label(new Rect(4f, i * lh, view.width, lh), snap[i]);
+
+            float curY = 2f;
+            for (int i = 0; i < logSnap.Count; i++)
+            {
+                float h = Text.CalcHeight(logSnap[i], viewW);
+                if (curY + h >= logScr.y && curY <= logScr.y + box.height)
+                    Widgets.Label(new Rect(4f, curY, viewW, h), logSnap[i]);
+                curY += h + 2f;
+            }
+
             GUI.color = Color.white;
             Widgets.EndScrollView();
-            if (autoScr) { logScr.y = Mathf.Max(0f, view.height - box.height); autoScr = false; }
+            if (needScroll) logScr.y = Mathf.Max(0f, view.height - box.height);
 
             if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter))
             {
@@ -79,9 +113,9 @@ namespace SvarkaLib.UI
 
             float bw = bar.width / 5f;
             if (Widgets.ButtonText(new Rect(bar.x, bar.y, bw - 4f, 30f), "Paste")) { cmd += GUIUtility.systemCopyBuffer; focus = true; }
-            if (Widgets.ButtonText(new Rect(bar.x + bw, bar.y, bw - 4f, 30f), "Copy Log")) GUIUtility.systemCopyBuffer = string.Join("\n", snap);
-            if (Widgets.ButtonText(new Rect(bar.x + bw * 2, bar.y, bw - 4f, 30f), "Clear")) { lock (logs) logs.Clear(); focus = true; }
-            if (Widgets.ButtonText(new Rect(bar.x + bw * 3, bar.y, bw - 4f, 30f), "New Mod")) LogLine(ModProjectEngine.CreateModStructure("MyNewMod"));
+            if (Widgets.ButtonText(new Rect(bar.x + bw, bar.y, bw - 4f, 30f), "Copy Log")) GUIUtility.systemCopyBuffer = string.Join("\n", logSnap);
+            if (Widgets.ButtonText(new Rect(bar.x + bw * 2, bar.y, bw - 4f, 30f), "Clear")) { lock (logs) { logs.Clear(); logDirty = true; } focus = true; }
+            if (Widgets.ButtonText(new Rect(bar.x + bw * 3, bar.y, bw - 4f, 30f), "Check Tex")) LogLine(ModProjectEngine.CheckTextures());
             if (Widgets.ButtonText(new Rect(bar.x + bw * 4, bar.y, bw - 4f, 30f), "Build DLL")) ModProjectEngine.CompileCurrentProject(LogLine);
         }
 
@@ -92,11 +126,12 @@ namespace SvarkaLib.UI
             LogLine("> " + s);
             var p = s.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
             string h = p[0].ToLowerInvariant(), a = p.Length > 1 ? p[1].Trim() : "";
-            if (h == "help") LogLine("Commands: help | clear | newmod <Name> | open <Folder> | add gun|armor|patch | build");
-            else if (h == "clear") { lock (logs) logs.Clear(); }
+            if (h == "help") LogLine("Commands: help | clear | newmod <Name> | open <Folder> | add gun|armor|patch|incident|hook|comp|hediff | check textures | build");
+            else if (h == "clear") { lock (logs) { logs.Clear(); logDirty = true; } }
             else if (h == "newmod") LogLine(ModProjectEngine.CreateModStructure(a == "" ? "MyNewMod" : a));
             else if (h == "open") LogLine(ModProjectEngine.OpenProject(a));
             else if (h == "add") LogLine(ModProjectEngine.AddTemplateFile(a == "patch" ? "1.7/Patches/Patches.xml" : $"1.7/Defs/Svarka_{a}.xml", a));
+            else if (h == "check" && a.ToLowerInvariant() == "textures") LogLine(ModProjectEngine.CheckTextures());
             else if (h == "build") ModProjectEngine.CompileCurrentProject(LogLine);
             else LogLine("[ERROR] Unknown command. Type 'help'.");
         }
@@ -116,9 +151,13 @@ namespace SvarkaLib.UI
                 string rel = files[i].Substring(ModProjectEngine.CurrentProjectPath.Length).TrimStart('\\', '/');
                 if (Widgets.ButtonText(new Rect(0, i * 26f, lv.width, 24f), rel))
                 {
-                    curFile = files[i];
-                    editBuf = File.ReadAllText(curFile);
-                    editH = Mathf.Max(500f, editBuf.Count(c => c == '\n') * 20f + 80f);
+                    try
+                    {
+                        curFile = files[i];
+                        editBuf = File.ReadAllText(curFile);
+                        editH = CalcEditorHeight(editBuf);
+                    }
+                    catch (Exception ex) { LogLine($"[ERROR] {ex.Message}"); }
                 }
             }
             Widgets.EndScrollView();
@@ -126,26 +165,43 @@ namespace SvarkaLib.UI
             Rect tv = new Rect(0, 0, right.width - 20f, Mathf.Max(right.height, editH));
             Widgets.BeginScrollView(right, ref editScr, tv);
             string updated = Widgets.TextArea(tv, editBuf);
-            if (updated != editBuf) { editBuf = updated; editH = Mathf.Max(500f, editBuf.Count(c => c == '\n') * 20f + 80f); }
+            if (updated != editBuf) { editBuf = updated; editH = CalcEditorHeight(editBuf); }
             Widgets.EndScrollView();
 
             float bw = bar.width / 4f;
-            if (Widgets.ButtonText(new Rect(bar.x, bar.y, bw - 4f, 30f), "Paste")) { editBuf += GUIUtility.systemCopyBuffer; editH += 100f; }
+            if (Widgets.ButtonText(new Rect(bar.x, bar.y, bw - 4f, 30f), "Paste")) { editBuf += GUIUtility.systemCopyBuffer; editH = CalcEditorHeight(editBuf); }
             if (Widgets.ButtonText(new Rect(bar.x + bw, bar.y, bw - 4f, 30f), "Copy")) GUIUtility.systemCopyBuffer = editBuf;
-            if (Widgets.ButtonText(new Rect(bar.x + bw * 2, bar.y, bw - 4f, 30f), "Save") && curFile != "") File.WriteAllText(curFile, editBuf, new System.Text.UTF8Encoding(false));
+            if (Widgets.ButtonText(new Rect(bar.x + bw * 2, bar.y, bw - 4f, 30f), "Save") && curFile != "")
+            {
+                try
+                {
+                    File.WriteAllText(curFile, editBuf, new UTF8Encoding(false));
+                    LogLine($"[OK] Сохранено: {Path.GetFileName(curFile)}");
+                }
+                catch (Exception ex) { LogLine($"[ERROR] {ex.Message}"); }
+            }
             if (Widgets.ButtonText(new Rect(bar.x + bw * 3, bar.y, bw - 4f, 30f), "Refresh")) RefreshFiles();
         }
 
         void DrawGuide(Rect r)
         {
-            string g = "COMMANDS:\n• newmod MyMod — create mod folder on Desktop\n• open MyMod — open mod folder\n• add gun / add armor / add patch — add XML template\n• build — compile DLL via .NET 10 SDK\n\nSVARKALIB TAGS:\n• SvarkaPatchSet / Math / Remove / IfModLoaded\n• SvarkaBulletExtension / SmartArmorExtension / SmartBuildingExtension / FactionInjectExtension";
-            Rect v = new Rect(0, 0, r.width - 20f, 400f);
+            string g = "COMMANDS:\n" +
+                       "• newmod MyMod — create mod folder on Desktop\n" +
+                       "• open MyMod — open mod folder\n" +
+                       "• add gun / armor / patch / incident — add XML template\n" +
+                       "• add hook / comp / hediff — add C# script template\n" +
+                       "• check textures — verify PNG files for <texPath>\n" +
+                       "• build — compile DLL via .NET 10 SDK\n\n" +
+                       "SVARKALIB TAGS:\n" +
+                       "• Patch: SvarkaPatchSet / Math / Remove / IfModLoaded / Copy / ReplaceText / Texture\n" +
+                       "• Content: SvarkaBulletExtension / SmartArmorExtension / SmartBuildingExtension / SmartItemExtension / SmartPawnExtension / SvarkaIncidentExtension / SvarkaLayoutExtension / FactionInjectExtension";
+            Rect v = new Rect(0, 0, r.width - 20f, 480f);
             Widgets.BeginScrollView(r, ref guideScr, v);
             Widgets.Label(v, g);
             Widgets.EndScrollView();
         }
 
-        void RefreshFiles()
+                void RefreshFiles()
         {
             files.Clear();
             if (Directory.Exists(ModProjectEngine.CurrentProjectPath))
@@ -153,6 +209,18 @@ namespace SvarkaLib.UI
                     .Where(f => f.EndsWith(".xml") || f.EndsWith(".cs") || f.EndsWith(".csproj")));
         }
 
-        void LogLine(string line) { lock (logs) { logs.Add(line); if (logs.Count > 250) logs.RemoveAt(0); } autoScr = true; }
+        static float CalcEditorHeight(string text) =>
+            Mathf.Max(500f, (text?.Count(c => c == '\n') ?? 0) * 20f + 80f);
+
+        void LogLine(string line)
+        {
+            lock (logs)
+            {
+                logs.Add(line);
+                if (logs.Count > 250) logs.RemoveAt(0);
+                logDirty = true;
+                autoScr = true;
+            }
+        }
     }
 }

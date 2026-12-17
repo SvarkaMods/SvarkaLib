@@ -1,103 +1,144 @@
-﻿# ⚙️ SvarkaLib v3.0 — Core Framework для RimWorld 1.7
+﻿# SvarkaLib v3.4 (Core Framework, Performance & DevStudio)
 
-![RimWorld](https://shields.io)
-![.NET](https://shields.io)
-![License](https://shields.io)
-![Author](https://shields.io)
+**SvarkaLib** — это фундаментальная библиотека-фреймворк, оптимизатор памяти и внутриигровой конструктор модов для **RimWorld 1.7 (Waylith Engine / .NET 10)**.
 
-**SvarkaLib** — высокопроизводительная библиотека-фреймворк, оптимизатор ядра и набор XML/C#-инструментов для создания модов **RimWorld 1.7** (движок **Waylith Engine** / **.NET 10**).
-
-Разработана как лёгкая, автономная и отказоустойчивая база для проектов **SvarkaMods** и сторонних разработчиков. Полностью совместима с **Harmony** и **Combat Extended**.
+Мод решает две задачи одновременно: защищает FPS и стабильность в тяжёлых сборках для игроков, а также даёт мододелам готовые инструменты для создания оружия, брони, построек, событий, бункеров и C#-хуков без необходимости подключать `Harmony`.
 
 ---
 
-## ⚡ Ключевые возможности
+## ⚡ Основные возможности
 
-### 🚀 Производительность и оптимизация ядра
-* **`FastCache` & `SmartPatcher`:** Потокобезопасный кэш типов, методов и полей с компиляцией Expression-делегатов (Zero-Allocation). Убирает тормоза стандартной рефлексии и не требует обязательной привязки к сторонним библиотекам.
-* **`TickScheduler` & `SvarkaGameComponent`:** Распределённый планировщик периодических задач. Смещает фазы выполнения по детерминированному хэшу `FNV-1a` (задачи разных модов не бьют в один кадр) и выделяет **0 байт мусора** в ОЗУ.
-* **`CoreOptimizer` & `SvarkaProfiler`:** Прогрев JIT-компиляции критичных методов при запуске игры, безопасная очистка оперативной памяти (`TrimMemorySafe` / сжатие LOH) и замер скорости функций в микросекундах.
-* **`SafeLogger`:** Защищённый логгер с подавлением дубликатов (`WarnOnce` / `ErrorOnce`) и изоляцией сбоев отдельных модов (`RunSafe`).
+### 1. Ядро производительности и C#-хуки (`Core` & `Patching`)
+* **`FastCache` и `TimedCache<TKey, TValue>`:** Потокобезопасный кэш рефлексии через компиляцию `Expression`-делегатов и игровой кэш с временем жизни в тиках (в стиле *RocketMan / Performance Fish*), который автоматически очищается при смене сохранения.
+* **`TickScheduler` (Zero-Allocation):** Распределённый планировщик задач на базе хэша **FNV-1a** — равномерно размазывает нагрузку по разным тикам без выделения памяти в куче.
+* **`SmartPatcher` и атрибуты `[SvarkaHook]`:** Позволяют подписывать C#-методы модов на игровые события (`Combat.Impact`, `World.Loaded`, `Map.Loaded`, `Game.Loaded`, `Game.Started`) одной строкой без подключения `0Harmony.dll`.
+* **`CoreOptimizer` и `SafeLogger`:** Прогрев JIT при запуске, безопасное сжатие кучи LOH, изоляция исключений (`RunSafe`) и подавление спама одинаковых ошибок в логах (`WarnOnce` / `ErrorOnce`).
 
-### 🛠️ Инструменты для мододелов (XML и UI)
-* **Условные XML-патчи без крашей:** `SvarkaPatchSet`, `SvarkaPatchMath` и `SvarkaPatchAddList` позволяют менять теги, умножать/прибавлять числа и добавлять элементы в списки. Если у игрока не установлен опциональный мод, патч тихо пропускается без красных ошибок.
-* **Боевые и экономические расширения без C#:**
-  * `SvarkaBullet` + `SvarkaBulletExtension` — поджог, ЭМИ-урон и лечение мелких ран стрелка при попадании.
-  * `SmartArmorExtension` — пассивная регенерация прочности брони.
-  * `FactionInjectExtension` — автоматическая интеграция нового оружия, брони и товаров в торговлю и фракции.
-* **`AutoSettings`:** Автоматическая отрисовка галочек и ползунков в меню настроек мода по атрибуту `[SvarkaSetting]`.
+### 2. Готовые игровые механики без C# (`Content`)
+* **Умные снаряды (`SvarkaBullet` + `SvarkaBulletExtension`):** Поджог (`igniteChance`), бонусный ЭМИ-урон (`empBonusDamage`), оглушение (`stunTicks`), взрыв в точке попадания (`explosiveRadius`), наложение любых болезней/эффектов (`applyHediff`) и вампиризм стрелка (`healShooterAmount`).
+* **Умная броня и артефакты (`SmartArmorExtension` и `SmartItemExtension`):** Постепенное восстановление прочности, защита от токсичного газа (`blockToxicGas`), регенерация ран носителя (`healWearerPerInterval`), подпитка сытости/бодрости и пассивные баффы от предметов в инвентаре.
+* **Умные постройки и животные (`SmartBuildingExtension` и `SmartPawnExtension`):** Автопочинка и тушение пожаров по всей площади здания (`OccupiedRect`), автозаправка топлива, генерация ресурсов с разбивкой по `stackLimit`, лечащие/баффающие ауры и регенерация животных/механоидов.
+* **События, ASCII-бункеры и медицина:**
+  * `SvarkaIncidentWorker` + `SvarkaIncidentExtension` — создание рейдов, сброса капсул и погодных событий в XML.
+  * `SvarkaLayoutExtension` — генерация бункеров и комплексов прямо по ASCII-схеме в XML (`#` — стена, `D` — дверь, `L` — лут, `G` — охрана).
+  * `IngestionOutcomeDoer_Svarka` — мгновенное заживление ран, снятие болезней и прокачка навыков при приёме препаратов.
+  * `FactionInjectExtension` — автоматическая раздача оружия, брони и товаров фракциям и торговцам со сбросом кэшей генераторов игры.
+
+### 3. Продвинутый XML, UI и терминал `DevStudio`
+* **Безопасные XML-патчи:** `SvarkaPatchSet`, `SvarkaPatchMath`, `SvarkaPatchAddList`, `SvarkaPatchRemove`, `SvarkaPatchIfModLoaded`, `SvarkaPatchIfSetting` (условный патч по настройкам мода), `SvarkaPatchCopy`, `SvarkaPatchReplaceText` и `SvarkaPatchTexture`.
+* **Автогенерация UI и патчноуты:** `AutoSettings` строит окно настроек по атрибутам `[SvarkaSetting]` (с прокруткой, процентами и временем), а `SvarkaChangelogManager` показывает игрокам красивое окно изменений при обновлении модов с файлом `SvarkaChangelog.xml`.
+* **Встроенный терминал `Svarka DevStudio`:** Позволяет прямо в игре создать структуру нового мода (`newmod`), сгенерировать XML/C#-шаблоны (`add gun | armor | patch | incident | hook | comp | hediff`), проверить наличие PNG-текстур (`check textures`) и скомпилировать DLL (`build`).
 
 ---
 
-## 📖 Примеры использования (XML)
+## 📖 Примеры использования для мододелов
 
-### 1. Мягкие условные патчи (`Patches/*.xml`)
-
+### Пример 1: Взрывная и оглушающая пуля (XML)
 ```xml
-<!-- Замена или создание тега (не выдаёт ошибку, если мод не установлен) -->
-<Operation Class="SvarkaLib.XmlExtensions.SvarkaPatchSet">
-  <xpath>Defs/ThingDef[defName="Gun_Autopistol"]/statBases</xpath>
-  <tag>MarketValue</tag>
-  <value>350</value>
-</Operation>
-
-<!-- Математическое изменение баланса (add, multiply, set) -->
-<Operation Class="SvarkaLib.XmlExtensions.SvarkaPatchMath">
-  <xpath>Defs/ThingDef[defName="Gun_AssaultRifle"]/statBases/MarketValue</xpath>
-  <operation>multiply</operation>
-  <operand>1.25</operand>
-</Operation>
-
-<!-- Безопасное добавление элемента в список без дубликатов -->
-<Operation Class="SvarkaLib.XmlExtensions.SvarkaPatchAddList">
-  <xpath>Defs/ThingDef[defName="Gun_Autopistol"]/weaponTags</xpath>
-  <itemValue>IndustrialGunAdvanced</itemValue>
-</Operation>
+<ThingDef ParentName="BaseBullet">
+  <defName>Bullet_SvarkaShock</defName>
+  <label>шоковый заряд</label>
+  <thingClass>SvarkaLib.Content.SvarkaBullet</thingClass>
+  <graphicData>
+    <texPath>Things/Projectile/Bullet_Small</texPath>
+    <graphicClass>Graphic_Single</graphicClass>
+  </graphicData>
+  <projectile>
+    <damageDef>Bullet</damageDef>
+    <damageAmountBase>18</damageAmountBase>
+    <speed>75</speed>
+  </projectile>
+  <modExtensions>
+    <li Class="SvarkaLib.Content.SvarkaBulletExtension">
+      <stunTicks>120</stunTicks>
+      <empBonusDamage>10</empBonusDamage>
+      <explosiveRadius>1.9</explosiveRadius>
+    </li>
+  </modExtensions>
+</ThingDef>
 ```
 
-### 2. Оружие, броня и фракции (`Defs/*.xml`)
-
+### Пример 2: Событие со спавном ASCII-бункера (XML)
 ```xml
-<!-- Спецэффекты пули -->
-<thingClass>SvarkaLib.Content.SvarkaBullet</thingClass>
-<modExtensions>
-  <li Class="SvarkaLib.Content.SvarkaBulletExtension">
-    <igniteChance>0.25</igniteChance>
-    <empBonusDamage>15</empBonusDamage>
-    <healShooterAmount>3</healShooterAmount>
-  </li>
-</modExtensions>
+<IncidentDef>
+  <defName>Svarka_AbandonedBunker</defName>
+  <label>заброшенный бункер</label>
+  <category>Misc</category>
+  <targetTags><li>Map_PlayerHome</li></targetTags>
+  <workerClass>SvarkaLib.Content.SvarkaIncidentWorker</workerClass>
+  <baseChance>1.0</baseChance>
+  <letterLabel>Обнаружен бункер</letterLabel>
+  <letterText>Неподалёку обнаружен запечатанный бункер с припасами и охраной!</letterText>
+  <letterDef>NeutralEvent</letterDef>
+  <modExtensions>
+    <li Class="SvarkaLib.Content.SvarkaLayoutExtension">
+      <wallDef>Wall</wallDef>
+      <stuffDef>Steel</stuffDef>
+      <lootDef>ComponentIndustrial</lootDef>
+      <lootCount>15</lootCount>
+      <guardKind>Mercenary_Gunner</guardKind>
+      <layout>
+        <li>#######</li>
+        <li>#..L..#</li>
+        <li>#.G.G.#</li>
+        <li>#..L..#</li>
+        <li>###D###</li>
+      </layout>
+    </li>
+  </modExtensions>
+</IncidentDef>
+```
 
-<!-- Регенерация брони и раздача фракциям/торговцам -->
-<modExtensions>
-  <li Class="SvarkaLib.Content.SmartArmorExtension">
-    <regenPerInterval>2</regenPerInterval>
-  </li>
-  <li Class="SvarkaLib.Content.FactionInjectExtension">
-    <apparelTags><li>IndustrialMilitaryAdvanced</li></apparelTags>
-    <tradeTags><li>Armor</li></tradeTags>
-  </li>
-</modExtensions>
+### Пример 3: Подписка на события игры без Harmony (C#)
+```csharp
+using SvarkaLib.Patching;
+using Verse;
+
+namespace MyCustomMod
+{
+    public static class MyHooks
+    {
+        [SvarkaHook("Combat.Impact")]
+        public static void OnHit(Thing shooter, Thing hitThing, IntVec3 pos, Map map)
+        {
+            if (hitThing is Pawn pawn)
+                Log.Message(\$"[MyCustomMod] Попадание в {pawn.LabelShort}");
+        }
+
+        [SvarkaHook("Map.Loaded")]
+        public static void OnMapReady(Map map)
+        {
+            Log.Message(\$"[MyCustomMod] Карта {map.Index} загружена!");
+        }
+    }
+}
+```
+
+### Пример 4: Окно обновлений мода (`SvarkaChangelog.xml` в корне вашего мода)
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<SvarkaChangelog>
+  <version>1.2.0</version>
+  <text>• Добавлено новое плазменное оружие и броня.
+• Исправлен баланс рецептов на верстаке.</text>
+</SvarkaChangelog>
 ```
 
 ---
 
-## 📥 Установка для игроков
-
-1. Скачайте свежий архив из раздела **[Releases](../../releases)**.
-2. Распакуйте папку `SvarkaLib` в каталог `Mods/` вашей игры **RimWorld 1.7**.
-3. Активируйте мод в меню игры согласно порядку загрузки ниже.
-
-### 📋 Порядок загрузки (Load Order)
-1. `Harmony` *(если установлена в сборке)*
-2. `Core` и официальные DLC
-3. **`SvarkaLib (Core Framework)`**
-4. Моды от **SvarkaMods** и сторонние моды, требующие SvarkaLib
+## 📋 Порядок загрузки (Load Order)
+1. **Harmony** *(опционально, если используется другими модами)*
+2. **SvarkaLib (Core Framework)**
+3. **Core и официальные DLC**
+4. **Моды от SvarkaMods и сторонние моды на базе SvarkaLib**
 
 ---
 
-## 🔧 Сборка из исходников (.NET 10 SDK)
+## 🛠️ Сборка из исходного кода
+1. Поместите актуальные библиотеки движка (`Assembly-CSharp.dll`, `Waylith.dll`, `UnityEngine*.dll`) в папку `Source/Refs/`.
+2. Запустите `Build.bat` (требуется **.NET 10 SDK**).
+3. Готовый файл `SvarkaLib.dll` автоматически соберётся в `1.7/Assemblies/`.
 
-1. Скопируйте из папки установленного **RimWorld 1.7** файлы `Assembly-CSharp.dll`, `Waylith.dll` и `UnityStubs.dll` в папку `Source/Refs/`.
-2. Запустите `Build.bat` (или выполните `dotnet build Source\SvarkaLib.csproj -c Release`).
-3. Скомпилированная библиотека появится в `1.7/Assemblies/SvarkaLib.dll`.
+## 📄 Лицензия
+Проект распространяется под открытой лицензией **MIT** — вы можете свободно использовать `SvarkaLib.dll` как зависимость для своих модов.
+

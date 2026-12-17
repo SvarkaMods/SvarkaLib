@@ -29,8 +29,14 @@ namespace SvarkaLib.Core
                 var data = Metrics.GetOrAdd(tag, _ => new MetricData());
                 Interlocked.Increment(ref data.CallCount);
                 Interlocked.Add(ref data.TotalTicks, elapsed);
-                if (elapsed > data.MaxTicks)
-                    data.MaxTicks = elapsed;
+
+                long prevMax = Interlocked.Read(ref data.MaxTicks);
+                while (elapsed > prevMax)
+                {
+                    long updated = Interlocked.CompareExchange(ref data.MaxTicks, elapsed, prevMax);
+                    if (updated == prevMax) break;
+                    prevMax = updated;
+                }
             }
         }
 
@@ -48,7 +54,7 @@ namespace SvarkaLib.Core
             {
                 long count = kv.Value.CallCount;
                 double avgMicro = count > 0 ? (kv.Value.TotalTicks * tickToMicro) / count : 0;
-                double maxMicro = kv.Value.MaxTicks * tickToMicro;
+                double maxMicro = Interlocked.Read(ref kv.Value.MaxTicks) * tickToMicro;
                 SafeLogger.Info($"• {kv.Key}: вызовов={count}, среднее={avgMicro:F1} мкс, пик={maxMicro:F1} мкс");
             }
         }
