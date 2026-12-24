@@ -58,7 +58,7 @@ namespace SvarkaLib.XmlExtensions
         public string find;
         public string replace;
 
-        protected override bool ApplyWorker(XmlDocument xml)
+                protected override bool ApplyWorker(XmlDocument xml)
         {
             if (string.IsNullOrWhiteSpace(xpath) || string.IsNullOrEmpty(find))
             {
@@ -84,10 +84,27 @@ namespace SvarkaLib.XmlExtensions
             foreach (XmlNode node in nodes)
             {
                 if (node == null) continue;
+
                 if (node is XmlAttribute attr && attr.Value != null)
+                {
                     attr.Value = attr.Value.Replace(find, replacement);
-                else if (!string.IsNullOrEmpty(node.InnerText))
-                    node.InnerText = node.InnerText.Replace(find, replacement);
+                }
+                else if (node is XmlText textNode && textNode.Value != null)
+                {
+                    textNode.Value = textNode.Value.Replace(find, replacement);
+                }
+                else if (node is XmlElement elem)
+                {
+                    bool isLeaf = !elem.HasChildNodes || (elem.ChildNodes.Count == 1 && elem.FirstChild is XmlText);
+                    if (!isLeaf)
+                    {
+                        SafeLogger.WarnOnce($"[SvarkaPatchReplaceText] Узел '{elem.Name}' по xpath '{xpath}' содержит дочерние теги и пропущен во избежание их затирания.");
+                        continue;
+                    }
+
+                                        if (!string.IsNullOrEmpty(elem.InnerText))
+                        elem.InnerText = elem.InnerText.Replace(find, replacement);
+                }
             }
 
             return true;
@@ -98,6 +115,7 @@ namespace SvarkaLib.XmlExtensions
     {
         public string texPath;
         public string shaderType;
+
         public string drawSize;
 
         protected override bool ApplyWorker(XmlDocument xml)

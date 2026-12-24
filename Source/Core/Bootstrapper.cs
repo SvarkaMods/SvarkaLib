@@ -21,7 +21,7 @@ namespace SvarkaLib.Core
             {
                 SvarkaProfiler.Measure("Bootstrapper.Startup", () =>
                 {
-                    SafeLogger.Info($"Инициализация ядра SvarkaLib v3.4 на .NET 10 (RimWorld {VersionControl.CurrentVersionString})...");
+                    SafeLogger.Info($"Инициализация ядра SvarkaLib v3.4.1 на .NET 10 (RimWorld {VersionControl.CurrentVersionString})...");
 
                     ActiveConfig = DefDatabase<SvarkaConfigDef>.GetNamedSilentFail("SvarkaLib_DefaultConfig")
                                    ?? new SvarkaConfigDef();

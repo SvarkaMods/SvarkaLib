@@ -3,7 +3,7 @@
   <name>SvarkaLib (Core Framework)</name>
   <author>SvarkaMods</author>
   <packageId>SvarkaMods.SvarkaLib</packageId>
-  <modVersion>3.4.0</modVersion>
+  <modVersion>3.4.1</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
@@ -13,16 +13,16 @@
   <loadAfter>
     <li>brrainz.harmony</li>
   </loadAfter>
-  <description>&lt;size=18&gt;&lt;color=#F97316&gt;&lt;b&gt;SVARKALIB v3.4 — CORE FRAMEWORK, PERFORMANCE &amp;amp; DEVSTUDIO&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
-&lt;color=#9CA3AF&gt;&lt;i&gt;Фундаментальное ядро, игровой кэш, оптимизатор памяти и внутриигровой конструктор модов для RimWorld 1.7 (Waylith Engine / .NET 10)&lt;/i&gt;&lt;/color&gt;
+  <description>&lt;size=18&gt;&lt;color=#F97316&gt;&lt;b&gt;SVARKALIB v3.4.1 — CORE FRAMEWORK, PERFORMANCE &amp;amp; DEVSTUDIO&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
+&lt;color=#9CA3AF&gt;&lt;i&gt;Фундаментальное ядро, потокобезопасный игровой кэш, оптимизатор памяти и внутриигровой конструктор модов для RimWorld 1.7 (Waylith Engine / .NET 10)&lt;/i&gt;&lt;/color&gt;
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 &lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;⚡ ЧТО ЭТО ТАКОЕ И ЗАЧЕМ НУЖНО ИГРОКАМ?&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
-&lt;b&gt;SvarkaLib&lt;/b&gt; — это современная библиотека-экосистема для &lt;b&gt;RimWorld 1.7 (Waylith Engine и .NET 10)&lt;/b&gt;. Она одновременно защищает FPS на тяжёлых сборках и позволяет создавать полноценные моды прямо внутри игры без знания C#.
+&lt;b&gt;SvarkaLib&lt;/b&gt; — это современная библиотека-экосистема для &lt;b&gt;RimWorld 1.7 (Waylith Engine и .NET 10)&lt;/b&gt;. Она одновременно защищает FPS на тяжёлых сборках (включая полную совместимость с многопоточным ядром &lt;b&gt;SvarkaTurbo&lt;/b&gt;) и позволяет создавать полноценные моды прямо внутри игры без знания C#.
 
-• &lt;color=#FBBF24&gt;&lt;b&gt;Защита FPS и Zero-Allocation:&lt;/b&gt;&lt;/color&gt; Кэширует сложные вызовы через Expression-делегаты, предоставляет игровой кэш с таймером жизни (&lt;i&gt;TimedCache&lt;/i&gt;), прогревает JIT при запуске и распределяет задачи модов по разным кадрам без мусора в ОЗУ.
-• &lt;color=#FBBF24&gt;&lt;b&gt;Бронебойная стабильность:&lt;/b&gt;&lt;/color&gt; Изолирует исключения отдельных модулей — игра не вылетит и не заспамит лог красными ошибками, даже если у вас отсутствует опциональный мод.
+• &lt;color=#FBBF24&gt;&lt;b&gt;Защита FPS и Zero-Allocation:&lt;/b&gt;&lt;/color&gt; Кэширует сложные вызовы через Expression-делегаты, предоставляет потокобезопасный игровой кэш с таймером жизни (&lt;i&gt;TimedCache&lt;/i&gt;), прогревает JIT при запуске и распределяет задачи модов по разным кадрам без мусора в ОЗУ.
+• &lt;color=#FBBF24&gt;&lt;b&gt;Бронебойная стабильность:&lt;/b&gt;&lt;/color&gt; Изолирует исключения отдельных модулей и защищает обход списков в многопоточном режиме — игра не вылетит и не заспамит лог красными ошибками, даже если у вас отсутствует опциональный мод.
 • &lt;color=#FBBF24&gt;&lt;b&gt;Встроенный терминал Svarka DevStudio:&lt;/b&gt;&lt;/color&gt; Позволяет одной командой создать каркас нового мода, сгенерировать оружие, броню, события или C#-хуки, проверить текстуры и скомпилировать DLL прямо в игре.
 • &lt;color=#FBBF24&gt;&lt;b&gt;Внутриигровые патчноуты:&lt;/b&gt;&lt;/color&gt; Автоматически показывает окно изменений при обновлении модов, использующих &lt;i&gt;SvarkaChangelog.xml&lt;/i&gt;.
 
@@ -31,14 +31,14 @@
 &lt;size=15&gt;&lt;color=#F97316&gt;&lt;b&gt;🛠️ ВОЗМОЖНОСТИ ДЛЯ МОДОДЕЛОВ (БЕЗ СВОЕЙ DLL И HARMONY)&lt;/b&gt;&lt;/color&gt;&lt;/size&gt;
 
 &lt;color=#38BDF8&gt;&lt;b&gt;1. Ядро производительности и C#-хуки (Core &amp;amp; SmartPatcher)&lt;/b&gt;&lt;/color&gt;
-• &lt;b&gt;FastCache &amp;amp; TimedCache:&lt;/b&gt; Потокобезопасный кэш рефлексии и игровой кэш с временем жизни в тиках (в стиле RocketMan/Performance Fish) с автоочисткой при смене сейва.
+• &lt;b&gt;FastCache &amp;amp; TimedCache:&lt;/b&gt; Потокобезопасный кэш рефлексии и игровой кэш на ConcurrentDictionary с временем жизни в тиках (в стиле RocketMan/Performance Fish) с автоочисткой при смене сейва.
 • &lt;b&gt;Атрибуты [SvarkaHook]:&lt;/b&gt; Подписка на события игры (&lt;i&gt;Combat.Impact, World.Loaded, Map.Loaded, Game.Loaded, Game.Started&lt;/i&gt;) без подключения 0Harmony.dll.
 • &lt;b&gt;TickScheduler &amp;amp; SafeLogger:&lt;/b&gt; Планировщик на базе хэша FNV-1a (0 байт аллокаций на тик), сжатие памяти LOH и подавление дублей ошибок (&lt;i&gt;WarnOnce / ErrorOnce&lt;/i&gt;).
 
 &lt;color=#38BDF8&gt;&lt;b&gt;2. Боевые, сюжетные и мировые расширения (Content Extensions)&lt;/b&gt;&lt;/color&gt;
 • &lt;b&gt;SvarkaBulletExtension:&lt;/b&gt; Поджог, ЭМИ-урон, оглушение (&lt;i&gt;stunTicks&lt;/i&gt;), взрыв в точке попадания (&lt;i&gt;explosiveRadius&lt;/i&gt;), наложение болезней/эффектов и вампиризм стрелка.
-• &lt;b&gt;SmartArmor &amp;amp; SmartItem:&lt;/b&gt; Авто-ремонт брони, защита от токсичного газа, регенерация ран носителя, подпитка еды/бодрости и пассивные эффекты от артефактов в инвентаре.
-• &lt;b&gt;SmartBuilding &amp;amp; SmartPawn:&lt;/b&gt; Автопочинка и автотушение построек по всей площади, автозаправка топлива, генерация ресурсов по стакам, баффающие ауры и регенерация животных/механоидов.
+• &lt;b&gt;SmartArmor &amp;amp; SmartItem:&lt;/b&gt; Авто-ремонт брони, полная защита от токсичного газа и его эффектов, регенерация ран носителя, подпитка еды/бодрости и пассивные эффекты от артефактов в инвентаре.
+• &lt;b&gt;SmartBuilding &amp;amp; SmartPawn:&lt;/b&gt; Автопочинка и автотушение построек по всей площади, автозаправка топлива, точная генерация ресурсов по стакам, баффающие ауры и регенерация животных/механоидов.
 • &lt;b&gt;События, ASCII-бункеры и медицина:&lt;/b&gt; Создание рейдов, десанта капсул и погоды в XML (&lt;i&gt;SvarkaIncidentWorker&lt;/i&gt;), генератор комплексов по ASCII-схемам (&lt;i&gt;SvarkaLayoutExtension&lt;/i&gt;), умные аптечки (&lt;i&gt;IngestionOutcomeDoer_Svarka&lt;/i&gt;) и раздача вещей фракциям (&lt;i&gt;FactionInjectExtension&lt;/i&gt;).
 
 &lt;color=#38BDF8&gt;&lt;b&gt;3. Продвинутый XML, UI и DevStudio&lt;/b&gt;&lt;/color&gt;
@@ -52,7 +52,7 @@
 1. Harmony &lt;color=#9CA3AF&gt;(если используется в вашей сборке)&lt;/color&gt;
 2. &lt;color=#F97316&gt;&lt;b&gt;SvarkaLib (Core Framework)&lt;/b&gt;&lt;/color&gt;
 3. Core и официальные DLC
-4. Моды от &lt;b&gt;SvarkaMods&lt;/b&gt; и сторонние моды на базе SvarkaLib
+4. &lt;b&gt;SvarkaTurbo&lt;/b&gt; &lt;color=#9CA3AF&gt;(если используется)&lt;/color&gt; и моды от &lt;b&gt;SvarkaMods&lt;/b&gt; / сторонние моды на базе SvarkaLib
 
-&lt;color=#9CA3AF&gt;Исходный код и документация: https://github.com;</description>
+&lt;color=#9CA3AF&gt;Исходный код и документация: https://github.com/SvarkaMods;</description>
 </ModMetaData>

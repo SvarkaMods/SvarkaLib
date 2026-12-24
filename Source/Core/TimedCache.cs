@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Verse;
 
@@ -6,7 +7,7 @@ namespace SvarkaLib.Core
 {
     public static class TimedCacheRegistry
     {
-        private static readonly List<Action> ClearCallbacks = new List<Action>();
+        private static readonly List<System.WeakReference<Action>> ClearCallbacks = new List<System.WeakReference<Action>>();
         private static readonly object Sync = new object();
 
         internal static void Register(Action clearAction)
@@ -14,7 +15,7 @@ namespace SvarkaLib.Core
             if (clearAction == null) return;
             lock (Sync)
             {
-                ClearCallbacks.Add(clearAction);
+                ClearCallbacks.Add(new System.WeakReference<Action>(clearAction));
             }
         }
 
@@ -22,8 +23,13 @@ namespace SvarkaLib.Core
         {
             lock (Sync)
             {
-                for (int i = 0; i < ClearCallbacks.Count; i++)
-                    ClearCallbacks[i]?.Invoke();
+                for (int i = ClearCallbacks.Count - 1; i >= 0; i--)
+                {
+                    if (ClearCallbacks[i].TryGetTarget(out Action callback))
+                        callback?.Invoke();
+                    else
+                        ClearCallbacks.RemoveAt(i);
+                }
             }
         }
     }
@@ -42,14 +48,19 @@ namespace SvarkaLib.Core
             }
         }
 
-        private readonly Dictionary<TKey, Entry> store;
+        private readonly ConcurrentDictionary<TKey, Entry> store;
         private readonly int defaultTtlTicks;
+        private readonly Action clearDelegate;
 
         public TimedCache(int defaultTtlTicks = 60, IEqualityComparer<TKey> comparer = null)
         {
             this.defaultTtlTicks = Math.Max(1, defaultTtlTicks);
-            store = comparer == null ? new Dictionary<TKey, Entry>() : new Dictionary<TKey, Entry>(comparer);
-            TimedCacheRegistry.Register(Clear);
+            store = comparer == null
+                ? new ConcurrentDictionary<TKey, Entry>()
+                : new ConcurrentDictionary<TKey, Entry>(comparer);
+
+            clearDelegate = Clear;
+            TimedCacheRegistry.Register(clearDelegate);
         }
 
         public TValue GetOrCompute(TKey key, Func<TKey, TValue> factory, int ttlTicks = -1)
@@ -64,7 +75,7 @@ namespace SvarkaLib.Core
             return computed;
         }
 
-        public void Invalidate(TKey key) => store.Remove(key);
+        public void Invalidate(TKey key) => store.TryRemove(key, out _);
 
         public void Clear() => store.Clear();
     }
