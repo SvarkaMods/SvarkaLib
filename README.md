@@ -97,23 +97,24 @@ using Verse;
 
 namespace MyCustomMod
 {
-    public static class MyHooks
-    {
-        [SvarkaHook("Combat.Impact")]
-        public static void OnHit(Thing shooter, Thing hitThing, IntVec3 pos, Map map)
-        {
-            if (hitThing is Pawn pawn)
-                Log.Message(\$"[MyCustomMod] Попадание в {pawn.LabelShort}");
-        }
+  public static class MyHooks
+  {
+      [SvarkaHook("Combat.Impact")]
+      public static void OnHit(Thing shooter, Thing hitThing, IntVec3 pos, Map map)
+      {
+          if (hitThing is Pawn pawn)
+              Log.Message($"[MyCustomMod] Попадание в {pawn.LabelShort}");
+      }
 
-        [SvarkaHook("Map.Loaded")]
-        public static void OnMapReady(Map map)
-        {
-            Log.Message(\$"[MyCustomMod] Карта {map.Index} загружена!");
-        }
-    }
+      [SvarkaHook("Map.Loaded")]
+      public static void OnMapReady(Map map)
+      {
+          Log.Message($"[MyCustomMod] Карта {map.Index} загружена!");
+      }
+  }
 }
 ```
+
 
 ### Пример 4: Окно обновлений мода (`SvarkaChangelog.xml` в корне вашего мода)
 ```xml
