@@ -133,10 +133,11 @@ namespace MyCustomMod
 ---
 
 ## 📋 Порядок загрузки (Load Order)
-1. **Harmony** *(опционально, если используется другими модами)*
-2. **SvarkaLib (Core Framework)**
-3. **Core и официальные DLC**
-4. **Моды от SvarkaMods и сторонние моды на базе SvarkaLib**
+
+1. SvarkaLib (Core Framework)
+2. Core и официальные DLC
+3. Моды от SvarkaMods и сторонние моды на базе SvarkaLib
+4. Harmony — только если его требуют сторонние моды (тогда он ставится первым)
 
 ---
 
